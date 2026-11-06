@@ -1,5 +1,5 @@
 /**
- * 站点登录态（Casdoor）。
+ * 站点登录态（云术统一身份认证）。
  *
  * 站点自己不做账号体系：认证一律走 ClouderyApi 的 /identity/auth/*（与 /admin 用的是同一套），
  * 服务端用 HttpOnly + SameSite=None 的 Cookie 保存会话，所以这里只能通过
@@ -20,7 +20,7 @@ export type AuthStatus = 'unknown' | 'checking' | 'authed' | 'guest'
 
 /** 登录前记住的返回路径；只能放在本地，OAuth state 被服务端占用 */
 const RETURN_KEY = 'psychology-login-return'
-/** 登录回调固定落在这个路径，需在 Casdoor 应用里登记为合法 redirect_uri */
+/** 登录回调固定落在这个路径，需在身份中心的后端白名单里登记为合法 redirect_uri */
 export const LOGIN_PATH = '/login'
 
 export function useAuth() {
@@ -76,29 +76,29 @@ export function useAuth() {
     return status.value
   }
 
-  /** 跳转到 Casdoor 授权页（整页跳转，返回后由 /login 处理 code） */
+  /** 跳转到云术身份中心授权页（整页跳转，返回后由 /login 处理 code） */
   async function login(returnTo = '/account'): Promise<void> {
     if (import.meta.server) return
     rememberReturn(returnTo)
 
-    const cfg = await $fetch<{ casdoor: { endpoint: string; clientId: string; scope: string } }>(
+    const cfg = await $fetch<{ identity: { endpoint: string; clientId: string; scope: string } }>(
       apiBase + '/identity/auth/config',
     )
     const state = await $fetch<{ state: string }>(apiBase + '/identity/auth/state', {
       credentials: 'include',
     })
     const params = new URLSearchParams({
-      client_id: cfg.casdoor.clientId,
+      client_id: cfg.identity.clientId,
       redirect_uri: redirectUri(),
       response_type: 'code',
-      scope: cfg.casdoor.scope,
+      scope: cfg.identity.scope,
       state: state.state,
     })
-    window.location.href = cfg.casdoor.endpoint + '/login/oauth/authorize?' + params.toString()
+    window.location.href = cfg.identity.endpoint + '/login/oauth/authorize?' + params.toString()
   }
 
   /**
-   * 处理 Casdoor 回调：把 code 交给 ClouderyApi 换取会话 Cookie。
+   * 处理身份中心回调：把 code 交给 ClouderyApi 换取会话 Cookie。
    * 返回登录后该去的路径。
    */
   async function completeCallback(code: string, state: string): Promise<string> {

@@ -120,10 +120,10 @@ function stopPolling() { if (pollTimer) { clearInterval(pollTimer); pollTimer = 
 
 async function login() {
   try {
-    const cfg = await $fetch<{ casdoor: { endpoint: string; clientId: string; scope: string }; callbackUri: string }>(base + '/identity/auth/config')
+    const cfg = await $fetch<{ identity: { endpoint: string; clientId: string; scope: string }; callbackUri: string }>(base + '/identity/auth/config')
     const s = await $fetch<{ state: string }>(base + '/identity/auth/state', { credentials: 'include' })
-    const p = new URLSearchParams({ client_id: cfg.casdoor.clientId, redirect_uri: loginRedirectUri(), response_type: 'code', scope: cfg.casdoor.scope, state: s.state })
-    window.open(cfg.casdoor.endpoint + '/login/oauth/authorize?' + p.toString(), '_blank')
+    const p = new URLSearchParams({ client_id: cfg.identity.clientId, redirect_uri: loginRedirectUri(), response_type: 'code', scope: cfg.identity.scope, state: s.state })
+    window.open(cfg.identity.endpoint + '/login/oauth/authorize?' + p.toString(), '_blank')
     stopPolling()
     pollTimer = setInterval(checkAuth, 3000)
   } catch (e: any) {

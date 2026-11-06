@@ -48,7 +48,7 @@
                   {{ auth.user.value?.username || '已登录用户' }}
                 </div>
                 <div class="text-xs" style="color: var(--text-muted);">
-                  {{ auth.user.value?.email || 'Casdoor 账号' }}
+                  {{ auth.user.value?.email || '统一身份账号' }}
                 </div>
               </div>
             </div>
