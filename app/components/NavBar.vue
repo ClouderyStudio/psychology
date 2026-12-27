@@ -22,10 +22,10 @@
           <NuxtLink to="/" class="nav-link" :class="{ active: isActive('/') }">
             首页
           </NuxtLink>
-          <NuxtLink to="/about" class="nav-link" :class="{ active: isActive('/about') }">
+          <NuxtLink v-if="!toyMode" to="/about" class="nav-link" :class="{ active: isActive('/about') }">
             关于我们
           </NuxtLink>
-          <NuxtLink to="/resources" class="nav-link" :class="{ active: isActive('/resources') }">
+          <NuxtLink v-if="!toyMode" to="/resources" class="nav-link" :class="{ active: isActive('/resources') }">
             心理资源
           </NuxtLink>
 
@@ -179,7 +179,7 @@
           </ClientOnly>
 
           <!-- 内部测试入口 -->
-          <button @click="openInternalTest" class="internal-test-entry" title="内部测试">
+          <button v-if="!toyMode" @click="openInternalTest" class="internal-test-entry" title="内部测试">
             <span>🔐</span> 内部测试
           </button>
 
@@ -190,7 +190,7 @@
           </NuxtLink>
 
           <!-- 账号入口：登录后展示用户名，未登录是登录入口 -->
-          <NuxtLink to="/account" class="nav-link account-entry" :class="{ active: isActive('/account') }"
+          <NuxtLink v-if="!toyMode" to="/account" class="nav-link account-entry" :class="{ active: isActive('/account') }"
             :title="accountTitle">
             👤 {{ accountLabel }}
           </NuxtLink>
@@ -261,11 +261,11 @@
           @click="mobileMenuOpen = false">
           首页
         </NuxtLink>
-        <NuxtLink to="/about" class="mobile-nav-link" :class="{ 'mobile-active': isActive('/about') }"
+        <NuxtLink v-if="!toyMode" to="/about" class="mobile-nav-link" :class="{ 'mobile-active': isActive('/about') }"
           @click="mobileMenuOpen = false">
           关于我们
         </NuxtLink>
-        <NuxtLink to="/resources" class="mobile-nav-link" :class="{ 'mobile-active': isActive('/resources') }"
+        <NuxtLink v-if="!toyMode" to="/resources" class="mobile-nav-link" :class="{ 'mobile-active': isActive('/resources') }"
           @click="mobileMenuOpen = false">
           心理资源
         </NuxtLink>
@@ -273,13 +273,13 @@
           @click="mobileMenuOpen = false">
           🕘 测试历史
         </NuxtLink>
-        <NuxtLink to="/account" class="mobile-nav-link" :class="{ 'mobile-active': isActive('/account') }"
+        <NuxtLink v-if="!toyMode" to="/account" class="mobile-nav-link" :class="{ 'mobile-active': isActive('/account') }"
           @click="mobileMenuOpen = false">
           👤 {{ accountLabel }}
         </NuxtLink>
 
         <!-- 移动端内部测试入口 -->
-        <button @click="openInternalTest" class="mobile-nav-link text-left">
+        <button v-if="!toyMode" @click="openInternalTest" class="mobile-nav-link text-left">
           🔐 内部测试
         </button>
 
@@ -455,6 +455,8 @@ const router = useRouter()
 const route = useRoute()
 const { $toast, $confirm } = useNuxtApp()
 const apiUrl = useInternalApi()
+// Toy 构建：隐藏依赖站外跳转 / 外部身份服务的入口
+const toyMode = Boolean(useRuntimeConfig().public.toyMode)
 const { themeMode, setThemeMode, themeModeOptions, accent, setAccent, accentOptions } = useTheme()
 const { fontScale, setFontScale, fontScaleOptions } = useFontScale()
 const { fontFamily, setFontFamily, fontFamilyOptions } = useFontFamily()

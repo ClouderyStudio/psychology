@@ -10,6 +10,9 @@
  * 未登录、关掉自动同步、或 ClouderyApi 不可达时都静默跳过，不影响本机使用。
  */
 export default defineNuxtPlugin(() => {
+  // Toy 构建：没有登录 / 云同步入口，不再向 ClouderyApi 询问登录态
+  if (useRuntimeConfig().public.toyMode) return
+
   const auth = useAuth()
   const cloud = useCloudSync()
 

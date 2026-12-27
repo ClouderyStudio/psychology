@@ -44,7 +44,7 @@
                 >首页</NuxtLink
               >
             </li>
-            <li>
+            <li v-if="!toyMode">
               <NuxtLink
                 to="/about"
                 class="footer-link"
@@ -60,7 +60,7 @@
                 >量表目录</NuxtLink
               >
             </li>
-            <li>
+            <li v-if="!toyMode">
               <NuxtLink
                 to="/resources"
                 class="footer-link"
@@ -68,7 +68,7 @@
                 >心理资源</NuxtLink
               >
             </li>
-            <li>
+            <li v-if="!toyMode">
               <NuxtLink
                 to="/privacy"
                 class="footer-link"
@@ -130,12 +130,14 @@
             <li class="flex items-start space-x-2">
               <span class="text-sm" style="color: var(--text-muted)">📧</span>
               <a
+                v-if="!toyMode"
                 href="mailto:admin@cldery.com"
                 class="footer-link text-sm"
                 style="color: var(--text-secondary)"
               >
                 admin@cldery.com
               </a>
+              <span v-else class="text-sm" style="color: var(--text-secondary)">admin@cldery.com</span>
             </li>
             <li class="flex items-start space-x-2">
               <span class="text-sm" style="color: var(--text-muted)">⏰</span>
@@ -176,6 +178,7 @@
 
 <script setup lang="ts">
 const buildTime = ref("加载中...");
+const toyMode = Boolean(useRuntimeConfig().public.toyMode);
 
 try {
   const { buildInfo } = await import("~/plugins/build-info.client");

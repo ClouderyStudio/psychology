@@ -95,6 +95,8 @@ jobs:
           NUXT_PUBLIC_INTERNAL_API_BASE: ${{ vars.TOY_API_BASE || 'https://pt.cldery.com' }}
           # 登录、云同步、AI 解读仍走 ClouderyApi
           NUXT_PUBLIC_CLOUDERY_API_BASE: ${{ vars.CLOUDERY_API_BASE || 'https://api.cloudery.cn' }}
+          # Toy 模式：去掉带站外跳转的页面/入口（关于、资源、隐私、登录、内部测试）与 mailto
+          NUXT_PUBLIC_TOY_MODE: '1'
         run: pnpm generate
 
       - name: 包体预检（与 toy 本地预检同口径）
@@ -120,6 +122,23 @@ jobs:
             process.exit(1)
           }
           console.log(`API 基址 ${apiBase} 校验通过`)
+          // Toy 审核不允许站外跳转：逐页扫 <a href="http..."> / mailto
+          const offenders = []
+          const scan = (dir) => {
+            for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+              const p = path.join(dir, e.name)
+              if (e.isDirectory()) { scan(p); continue }
+              if (!e.name.endsWith('.html')) continue
+              const text = fs.readFileSync(p, 'utf8')
+              if (/<a\b[^>]*\bhref="(?:https?:)?\/\//i.test(text) || /<a\b[^>]*\bhref="mailto:/i.test(text)) offenders.push(path.relative(root, p))
+            }
+          }
+          scan(root)
+          if (offenders.length) {
+            console.error('::error::以下页面仍包含站外 <a> 链接：' + offenders.join(', '))
+            process.exit(1)
+          }
+          console.log('站外跳转链接扫描通过（0 处）')
           function walk (dir) {
             let t = 0, f = 0
             for (const e of fs.readdirSync(dir, { withFileTypes: true })) {

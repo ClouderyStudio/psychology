@@ -96,6 +96,7 @@
 
             <!-- AI 结果分析：需用户点击并阅读提示后才请求；历史记录里缓存过就直接展示 -->
             <ResultAiAnalysis
+              v-if="!toyMode"
               :result="result"
               :risk="siossRisk?.kind === 'danger'"
               :category="resultCategory"
@@ -227,6 +228,8 @@ const router = useRouter()
 const answerStore = useAnswerStore()
 const { $toast } = useNuxtApp()
 const apiUrl = useInternalApi()
+// Toy 构建：AI 解读走 ClouderyApi（跨域且属外部服务），Toy 内不展示该入口
+const toyMode = Boolean(useRuntimeConfig().public.toyMode)
 
 // 获取结果
 const result = ref<any>(null)

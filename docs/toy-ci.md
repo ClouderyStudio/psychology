@@ -29,6 +29,7 @@ pnpm install
 NUXT_APP_BASE_URL=/toy/psychology/ \
 NUXT_PUBLIC_INTERNAL_API_BASE=https://pt.cldery.com \
 NUXT_PUBLIC_CLOUDERY_API_BASE=https://api.cloudery.cn \
+NUXT_PUBLIC_TOY_MODE=1 \
 pnpm generate
 
 # 只生成预览链接，确认无误后再加 --yes 提审
@@ -64,6 +65,19 @@ curl -si -X OPTIONS https://pt.cldery.com/api/submit \
 # 期望 HTTP 204 + Access-Control-Allow-Origin: https://www.bilibili.com
 ```
 
+### 1.2 Toy 模式（审核不允许站外跳转）
+
+`NUXT_PUBLIC_TOY_MODE=1` 是 Toy 包专用的裁剪开关，普通线上构建不设、行为不变：
+
+- 不生成带站外链接的页面：`/about`、`/resources`、`/privacy`，以及依赖外部身份服务的
+  `/login`、`/account`、`/admin`、`/exam`；
+- 导航/页脚隐藏对应入口，页脚的 `mailto:` 改为纯文本；
+- 关闭云同步插件对 ClouderyApi 的登录态询问，结果页不展示 AI 解读入口（Toy 内不可用）。
+
+首版提审被驳回的回执是「包含站外跳转链接」，原因就是关于页的 GitHub/QQ空间/B站/爱发电外链、
+资源页的 `window.open` 外链和页脚 `mailto:`。工作流的包体预检会扫描所有生成的 HTML，
+发现 `<a href="http...">` 或 `mailto:` 直接失败。
+
 ### 2. 签发 Deploy Token
 
 ```bash
@@ -97,22 +111,23 @@ token 只在创建时完整显示一次，立刻存进仓库 Secret。有效期�
 
 1. 从官方分发下载 Linux 版 toy CLI，并用同目录的 `.sha256` 校验（`latest` 滚动时自动重试）。
 2. `pnpm install` + `NUXT_APP_BASE_URL=/toy/$TOY_SLUG/ pnpm generate`，同时注入
-   `NUXT_PUBLIC_INTERNAL_API_BASE` / `NUXT_PUBLIC_CLOUDERY_API_BASE`。
+   `NUXT_PUBLIC_INTERNAL_API_BASE` / `NUXT_PUBLIC_CLOUDERY_API_BASE` / `NUXT_PUBLIC_TOY_MODE=1`。
 3. 包体预检（与 toy 的本地预检同口径）：入口 `index.html` ≤ 1 MiB、资源前缀正确、
-   `internalApiBase` 是线上地址（不是 localhost）、打印包体大小。
+   `internalApiBase` 是线上地址（不是 localhost）、所有 HTML 无站外 `<a>` / `mailto:`、打印包体大小。
    toy CLI 自己还会再查一次入口体积、图片单边 < 10000px 和账号包体上限。
 4. `toy update "$TOY_ID" .output/public --json --yes` 提交审核；`--yes` 表示跳过交互确认。
 5. 把 CLI 输出、预览链接写进运行摘要并留 artifact。
 
-当前包体实测：**351 个文件 / 17.81 MiB**，入口 `index.html` 约 **125 KB**，均在限制内。
+Toy 模式包体实测：**326 个文件 / 17.50 MiB**，入口 `index.html` 约 **124 KB**，均在限制内。
 
 ## 已知限制（重要）
 
 1. **回源站必须部署带 CORS 的版本。** Toy 的评分请求是跨域到 `pt.cldery.com`；
    没部署时 `OPTIONS /api/submit` 返回 404、实际响应也没有 `Access-Control-Allow-Origin`，
    浏览器会拦下，表现为「提交失败」。用上面的 curl 验过再提审。
-2. 登录、云同步、AI 解读走 ClouderyApi（`api.cloudery.cn`），需要在 ClouderyApi 侧放行
-   `https://www.bilibili.com`；与本仓库的 CORS 中间件无关。
+2. Toy 模式下登录、云同步、AI 解读入口已隐藏：它们走 ClouderyApi（`api.cloudery.cn`），
+   线上实测其对 `https://www.bilibili.com` 未返回 `Access-Control-Allow-Origin`。
+   若以后要在 Toy 内开放，需要 ClouderyApi 侧放行该来源；与本仓库的 CORS 中间件无关。
 3. 首页与各量表页的题库在预渲染时已写进 `_payload.json`，Toy 上首屏不依赖回源；
    只有提交、结果页补量表信息时才打 API。
 4. 预览链接在 `/toy/preview/<author>/` 下，而构建产物资源前缀是 `/toy/<slug>/`；

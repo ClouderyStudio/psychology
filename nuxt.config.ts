@@ -1,5 +1,8 @@
 import tailwindcss from '@tailwindcss/vite'
 
+// B站 Toy 构建：只保留纯前端可用的页面，去掉带站外跳转 / 依赖登录态的页面与入口。
+const toyMode = process.env.NUXT_PUBLIC_TOY_MODE === '1'
+
 export default defineNuxtConfig({
   devtools: { enabled: true },
 
@@ -56,15 +59,36 @@ export default defineNuxtConfig({
   routeRules: {
     '/': { prerender: true },
     '/scales': { prerender: true },
-    '/about': { prerender: true },
-    '/resources': { prerender: true },
-    '/privacy': { prerender: true },
+    ...(toyMode
+      ? {}
+      : {
+          '/about': { prerender: true },
+          '/resources': { prerender: true },
+          '/privacy': { prerender: true },
+        }),
+  },
+
+  hooks: {
+    // Toy 审核不允许站外跳转：关于/资源/隐私页含外链，登录/后台/内部测试依赖外部身份服务，
+    // 这些页面在 Toy 包里直接不生成，导航入口由 NavBar / Footer 的 toyMode 一并隐藏。
+    'pages:extend'(pages) {
+      if (!toyMode) return
+      const removed = ['/about', '/resources', '/privacy', '/login', '/account', '/admin', '/exam']
+      for (let i = pages.length - 1; i >= 0; i--) {
+        const path = pages[i]?.path || ''
+        if (removed.some((prefix) => path === prefix || path.startsWith(`${prefix}/`))) {
+          pages.splice(i, 1)
+        }
+      }
+    },
   },
 
   runtimeConfig: {
     // 本站 /api/* 的 CORS 来源白名单（逗号分隔，可用 * 通配）。默认只放行 B站 Toy 来源。
     corsAllowedOrigins: process.env.NUXT_CORS_ALLOWED_ORIGINS || 'https://www.bilibili.com',
     public: {
+      // Toy 构建标记：隐藏外链页面入口、关闭云同步询问登录态
+      toyMode,
       // 本站 /api/*（题库、评分、内部测试鉴权）的基址。默认空 = 同源；
       // 纯静态 Toy 构建时设为仍在运行的站点，如 https://pt.cldery.com
       internalApiBase: process.env.NUXT_PUBLIC_INTERNAL_API_BASE || '',
