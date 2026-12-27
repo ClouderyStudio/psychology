@@ -8,7 +8,9 @@
  */
 const ALLOWED_METHODS = 'GET,POST,OPTIONS'
 const ALLOWED_HEADERS = 'Content-Type'
-const DEFAULT_ALLOWED_ORIGINS = 'https://www.bilibili.com'
+// 页面本身在 www.bilibili.com，但 Toy 内容跑在 www.bilibilitoy.com 的 iframe 里，
+// 请求的 Origin 是后者；两个都放行。
+const DEFAULT_ALLOWED_ORIGINS = 'https://www.bilibili.com,https://www.bilibilitoy.com'
 
 /** 把 `https://*.cloudery.cn` 这类模式转成匹配 Origin 的正则。 */
 function originMatches(origin: string, pattern: string): boolean {
