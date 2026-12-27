@@ -62,7 +62,12 @@ export default defineNuxtConfig({
   },
 
   runtimeConfig: {
+    // 本站 /api/* 的 CORS 来源白名单（逗号分隔，可用 * 通配）。默认只放行 B站 Toy 来源。
+    corsAllowedOrigins: process.env.NUXT_CORS_ALLOWED_ORIGINS || 'https://www.bilibili.com',
     public: {
+      // 本站 /api/*（题库、评分、内部测试鉴权）的基址。默认空 = 同源；
+      // 纯静态 Toy 构建时设为仍在运行的站点，如 https://pt.cldery.com
+      internalApiBase: process.env.NUXT_PUBLIC_INTERNAL_API_BASE || '',
       // SEO 用站点公开地址（canonical / og:url / sitemap 拼接）；换域名时设这个环境变量
       siteUrl: process.env.NUXT_PUBLIC_SITE_URL || 'https://pt.cldery.com',
       clouderyApiBase: process.env.NUXT_PUBLIC_CLOUDERY_API_BASE || 'https://localhost:7288',

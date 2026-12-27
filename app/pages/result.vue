@@ -226,6 +226,7 @@ const route = useRoute()
 const router = useRouter()
 const answerStore = useAnswerStore()
 const { $toast } = useNuxtApp()
+const apiUrl = useInternalApi()
 
 // 获取结果
 const result = ref<any>(null)
@@ -373,7 +374,7 @@ const syncCanScore = async () => {
       return
     }
     await nextTick()
-    const testList = ((await $fetch<any>('/api/tests/list'))?.data) || []
+    const testList = ((await $fetch<any>(apiUrl('/api/tests/list')))?.data) || []
     const found = testList.find((el: any) => el.id === testId)
     resultTimeFrame.value = found?.timeFrame || ''
     resultCategory.value = found?.category || ''

@@ -593,7 +593,9 @@ const multidimQuery = computed(() => {
   const seed = effectiveSeed.value
   return `?mode=${encodeURIComponent(effectiveMode.value)}${seed ? `&seed=${encodeURIComponent(seed)}` : ''}`
 })
-const { data: response, error } = await useFetch(() => `/api/tests/${testId}${multidimQuery.value}`)
+// 同源部署时 internalApiBase 为空，仍是相对路径；纯静态 Toy 构建时指向线上站点
+const apiUrl = useInternalApi()
+const { data: response, error } = await useFetch(() => apiUrl(`/api/tests/${testId}${multidimQuery.value}`))
 const test = computed<any>(() => {
   const data: any = (response.value as any)?.data
   return Array.isArray(data) ? null : data
@@ -1241,7 +1243,7 @@ async function doSubmit() {
     // 幂等键：同一次测评重复提交（双击、超时重试）只结算一次
     submitBody.submissionId = submissionId
 
-    const result = await $fetch('/api/submit', {
+    const result = await $fetch<any>(apiUrl('/api/submit'), {
       method: 'POST',
       body: submitBody
     })

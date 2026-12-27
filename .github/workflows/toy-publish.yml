@@ -1,0 +1,196 @@
+name: Toy Publish
+
+# 把「心灵驿站」构建成纯静态包，并用 toy CLI 更新到 B站 Toy。
+#
+# 为什么不用 create：CI 用的是 Deploy Token（TOY_SESSION_TOKEN），它只绑定一个
+# 已存在的 Toy，只能查询 / 预览 / 更新，不能新建。首次创建与签发凭证见 docs/toy-ci.md。
+#
+# 触发：
+#   - push tag `toy-v*`：自动上传并提交审核
+#   - Actions 页面手动运行：默认同上；把 submit 设为 false 则只上传生成预览链接，不提审
+#     若想每次 push main 都自动发布，取消下方 push.branches 的注释即可（注意提审频控）。
+
+on:
+  push:
+    tags:
+      - 'toy-v*'
+    # branches: [main]
+  workflow_dispatch:
+    inputs:
+      submit:
+        description: '是否提交审核（false = 只生成预览链接）'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: toy-publish-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  TOY_CLI_BASE: https://boss.hdslb.com/toy-cli
+  TOY_NO_UPDATE_CHECK: '1'
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: 校验配置
+        env:
+          TOY_ID: ${{ vars.TOY_ID }}
+          TOY_SLUG: ${{ vars.TOY_SLUG }}
+          TOY_SESSION_TOKEN: ${{ secrets.TOY_SESSION_TOKEN }}
+        run: |
+          set -euo pipefail
+          missing=0
+          [ -n "${TOY_ID:-}" ] || { echo "::error::缺少仓库变量 TOY_ID（Toy 详情里的数字 id）"; missing=1; }
+          [ -n "${TOY_SLUG:-}" ] || { echo "::error::缺少仓库变量 TOY_SLUG（Toy 的 sub_dir，即 /toy/<slug>/ 里的那一段）"; missing=1; }
+          [ -n "${TOY_SESSION_TOKEN:-}" ] || { echo "::error::缺少仓库 Secret TOY_SESSION_TOKEN（toy token create 签发的 Deploy Token）"; missing=1; }
+          if [ "${TOY_SLUG:-}" ] && ! printf '%s' "$TOY_SLUG" | grep -Eq '^[A-Za-z0-9_-]+$'; then
+            echo "::error::TOY_SLUG 只允许字母、数字、下划线、连字符：$TOY_SLUG"; missing=1
+          fi
+          exit "$missing"
+
+      - name: 安装 toy CLI（Linux x86_64，校验 sha256）
+        run: |
+          set -euo pipefail
+          bin="$RUNNER_TEMP/toy"
+          ok=0
+          for attempt in 1 2 3; do
+            echo "下载 toy CLI（第 $attempt 次）"
+            curl -fsSL --retry 3 --retry-delay 2 "$TOY_CLI_BASE/toy/latest/toy_linux_amd64" -o "$bin" || continue
+            sum="$(curl -fsSL --retry 3 --retry-delay 2 "$TOY_CLI_BASE/toy/latest/toy_linux_amd64.sha256" | tr -d '\r\n' | awk '{print $1}')"
+            if echo "$sum  $bin" | sha256sum -c -; then ok=1; break; fi
+            echo "校验和不匹配，可能 latest 刚滚动，重试…"
+            sleep 3
+          done
+          [ "$ok" = 1 ] || { echo "::error::toy CLI 下载或校验失败"; exit 1; }
+          chmod +x "$bin"
+          sudo install -m 0755 "$bin" /usr/local/bin/toy
+          toy version
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        # 不指定 version：自动读取 package.json 的 packageManager（pnpm@12.3.4）
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24.15.0
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install
+
+      - name: 静态构建（挂到 /toy/<slug>/ 子路径）
+        env:
+          NUXT_APP_BASE_URL: /toy/${{ vars.TOY_SLUG }}/
+          # Toy 是纯静态托管，题库/评分/内部测试鉴权要回源到仍在跑 Nitro 的站点
+          NUXT_PUBLIC_INTERNAL_API_BASE: ${{ vars.TOY_API_BASE || 'https://pt.cldery.com' }}
+          # 登录、云同步、AI 解读仍走 ClouderyApi
+          NUXT_PUBLIC_CLOUDERY_API_BASE: ${{ vars.CLOUDERY_API_BASE || 'https://api.cloudery.cn' }}
+        run: pnpm generate
+
+      - name: 包体预检（与 toy 本地预检同口径）
+        run: |
+          set -euo pipefail
+          node - <<'NODE'
+          const fs = require('fs'), path = require('path')
+          const root = path.resolve('.output/public')
+          const index = path.join(root, 'index.html')
+          if (!fs.existsSync(index)) { console.error('::error::缺少入口 .output/public/index.html'); process.exit(1) }
+          const indexSize = fs.statSync(index).size
+          const { total, files } = walk(root)
+          console.log(`入口 index.html: ${indexSize} bytes（上限 1048576）`)
+          console.log(`包体: ${files} 个文件，${(total / 1048576).toFixed(2)} MiB`)
+          if (indexSize > 1048576) { console.error('::error::index.html 超过 1MB，请把内联脚本/样式/图片拆成独立文件'); process.exit(1) }
+          const html = fs.readFileSync(index, 'utf8')
+          const base = '/toy/${{ vars.TOY_SLUG }}/'
+          if (!html.includes(base + '_nuxt/')) { console.error(`::error::资源前缀不是 ${base}，NUXT_APP_BASE_URL 没生效？`); process.exit(1) }
+          console.log(`资源前缀 ${base} 校验通过`)
+          const apiBase = (/internalApiBase:"([^"]*)"/.exec(html) || [])[1] || ''
+          if (!/^https:\/\//.test(apiBase) || /localhost|127\.0\.0\.1/.test(apiBase)) {
+            console.error(`::error::internalApiBase 不是可用的线上地址（当前 ${JSON.stringify(apiBase)}），检查 NUXT_PUBLIC_INTERNAL_API_BASE / 仓库变量 TOY_API_BASE`)
+            process.exit(1)
+          }
+          console.log(`API 基址 ${apiBase} 校验通过`)
+          function walk (dir) {
+            let t = 0, f = 0
+            for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+              const p = path.join(dir, e.name)
+              if (e.isDirectory()) { const r = walk(p); t += r.total; f += r.files }
+              else if (e.isFile()) { t += fs.statSync(p).size; f++ }
+            }
+            return { total: t, files: f }
+          }
+          NODE
+
+      - name: 检查静态评分依赖
+        run: |
+          if grep -rlq 'api/submit' .output/public/_nuxt --include='*.js'; then
+            echo "::warning::构建产物仍通过服务端 /api/submit 结算；静态 Toy 没有 Nitro 后端，作答提交会 404。详见 docs/toy-ci.md「已知限制」。"
+            {
+              echo "### ⚠️ 静态评分依赖服务端"
+              echo ""
+              echo "产物里仍存在对 \`/api/submit\` 的调用；Toy 是纯静态托管，提交测评这一步会 404。页面浏览、题库展示不受影响。"
+              echo "处理方案见 \`docs/toy-ci.md\`。"
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "产物中未发现 /api/submit 引用，按客户端可离线结算处理。"
+          fi
+
+      - name: 上传到 B站 Toy
+        id: upload
+        env:
+          TOY_ID: ${{ vars.TOY_ID }}
+          TOY_SESSION_TOKEN: ${{ secrets.TOY_SESSION_TOKEN }}
+          SUBMIT: ${{ github.event_name != 'workflow_dispatch' || inputs.submit }}
+        run: |
+          set -euo pipefail
+          args=(update "$TOY_ID" .output/public --json)
+          if [ "$SUBMIT" = "true" ]; then
+            args+=(--yes)
+          fi
+          echo "toy ${args[*]}"
+          if ! out="$(toy "${args[@]}" 2>&1)"; then
+            echo "$out"
+            echo "::error::toy update 失败（常见原因：Deploy Token 过期/已撤销、包体超过上限、触发更新频控 5 次/10 分钟 / 30 次/天）"
+            exit 1
+          fi
+          echo "$out"
+          printf '%s\n' "$out" > toy-result.json
+          preview="$(printf '%s' "$out" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const o=JSON.parse(s);process.stdout.write(o.preview_url||o.data?.preview_url||"")}catch{}})' 2>/dev/null || true)"
+          if [ -n "$preview" ]; then
+            echo "preview_url=$preview" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: 写入运行摘要
+        if: always() && steps.upload.outcome == 'success'
+        env:
+          TOY_SLUG: ${{ vars.TOY_SLUG }}
+          SUBMIT: ${{ github.event_name != 'workflow_dispatch' || inputs.submit }}
+          PREVIEW_URL: ${{ steps.upload.outputs.preview_url }}
+        run: |
+          {
+            echo "### Toy 上传完成"
+            echo ""
+            echo "- 线上地址：https://www.bilibili.com/toy/${TOY_SLUG}/index.html"
+            echo "- 本次动作：$([ "$SUBMIT" = "true" ] && echo '上传并提交审核' || echo '仅上传生成预览，未提交审核')"
+            [ -n "${PREVIEW_URL:-}" ] && echo "- 预览链接：${PREVIEW_URL}"
+            echo "- CLI 原始输出见上方日志与 artifact \`toy-result\`。"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: 保存 toy 输出
+        if: always() && steps.upload.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: toy-result
+          path: toy-result.json
+          if-no-files-found: ignore
+          retention-days: 14

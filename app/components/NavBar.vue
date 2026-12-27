@@ -454,6 +454,7 @@
 const router = useRouter()
 const route = useRoute()
 const { $toast, $confirm } = useNuxtApp()
+const apiUrl = useInternalApi()
 const { themeMode, setThemeMode, themeModeOptions, accent, setAccent, accentOptions } = useTheme()
 const { fontScale, setFontScale, fontScaleOptions } = useFontScale()
 const { fontFamily, setFontFamily, fontFamilyOptions } = useFontFamily()
@@ -537,7 +538,7 @@ const submitInternalPassword = async () => {
   internalAuthSubmitting.value = true
   passwordError.value = false
   try {
-    await $fetch('/api/internal/auth', {
+    await $fetch(apiUrl('/api/internal/auth'), {
       method: 'POST',
       body: { password: internalPassword.value },
     })
@@ -627,7 +628,7 @@ const loadUnfinishedTests = async () => {
   if (typeof window === 'undefined') return
 
   try {
-    const testList = ((await $fetch<any>('/api/tests/list'))?.data) || []
+    const testList = ((await $fetch<any>(apiUrl('/api/tests/list')))?.data) || []
 
     const unfinished: Array<{ id: string; title: string; completed: number; total: number }> = []
 

@@ -272,10 +272,11 @@ import type { TestListItem } from '~/types/test'
 const router = useRouter()
 const answerStore = useAnswerStore()
 const { $toast, $confirm } = useNuxtApp()
+const apiUrl = useInternalApi()
 
 // 获取测评列表：tests 做成 computed，useFetch 重试后列表才会刷新
 // （原来复制到 ref 只执行一次，失败或重试都看不到变化）
-const { data: response, error, pending, refresh } = await useFetch('/api/tests/list')
+const { data: response, error, pending, refresh } = await useFetch<any>(() => apiUrl('/api/tests/list'))
 const tests = computed<TestListItem[]>(() => (response.value?.data as TestListItem[]) || [])
 const loadFailed = computed(() => !!error.value)
 const reloadTests = () => refresh()
