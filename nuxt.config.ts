@@ -46,6 +46,8 @@ export default defineNuxtConfig({
           ].join(''),
           tagPriority: 'critical',
         },
+        // Toy 构建注入 B站 Toy SDK：玩家输入内容检测（结果页备注）依赖它
+        ...(toyMode ? [{ src: '//s1.hdslb.com/bfs/seed/toy/app/sdk/toy-sdk.js' }] : []),
       ],
     },
   },

@@ -73,10 +73,16 @@ curl -si -X OPTIONS https://pt.cldery.com/api/submit \
   `/login`、`/account`、`/admin`、`/exam`；
 - 导航/页脚隐藏对应入口，页脚的 `mailto:` 改为纯文本；
 - 关闭云同步插件对 ClouderyApi 的登录态询问，结果页不展示 AI 解读入口（Toy 内不可用）。
+- 每页注入 B站 Toy SDK；结果页保存备注前先调 `toy.checkInputSafety`，
+  只有明确 `passed` 才写回本机，`rejected` / `unavailable` 都拒绝保存。
 
 首版提审被驳回的回执是「包含站外跳转链接」，原因就是关于页的 GitHub/QQ空间/B站/爱发电外链、
 资源页的 `window.open` 外链和页脚 `mailto:`。工作流的包体预检会扫描所有生成的 HTML，
 发现 `<a href="http...">` 或 `mailto:` 直接失败。
+
+第二版（v156484）被驳回的回执是「未接入玩家输入内容检测 SDK」：Toy 模式已接入
+`toy-sdk.js` 并在备注保存时调用 `checkInputSafety`；工作流预检会确认 SDK 脚本已注入，
+未注入直接失败。
 
 ### 2. 签发 Deploy Token
 
@@ -113,7 +119,8 @@ token 只在创建时完整显示一次，立刻存进仓库 Secret。有效期�
 2. `pnpm install` + `NUXT_APP_BASE_URL=/toy/$TOY_SLUG/ pnpm generate`，同时注入
    `NUXT_PUBLIC_INTERNAL_API_BASE` / `NUXT_PUBLIC_CLOUDERY_API_BASE` / `NUXT_PUBLIC_TOY_MODE=1`。
 3. 包体预检（与 toy 的本地预检同口径）：入口 `index.html` ≤ 1 MiB、资源前缀正确、
-   `internalApiBase` 是线上地址（不是 localhost）、所有 HTML 无站外 `<a>` / `mailto:`、打印包体大小。
+   `internalApiBase` 是线上地址（不是 localhost）、Toy SDK 已注入、所有 HTML 无站外
+   `<a>` / `mailto:`、打印包体大小。
    toy CLI 自己还会再查一次入口体积、图片单边 < 10000px 和账号包体上限。
 4. `toy update "$TOY_ID" .output/public --json --yes` 提交审核；`--yes` 表示跳过交互确认。
 5. 把 CLI 输出、预览链接写进运行摘要并留 artifact。

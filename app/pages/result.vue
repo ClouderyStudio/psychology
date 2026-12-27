@@ -238,9 +238,21 @@ const isLoading = ref(true)
 // 备注草稿
 const noteDraft = ref('')
 
-// 保存备注：写回结果并同步最近结果与历史记录
-const saveNote = () => {
+// 保存备注：写回结果并同步最近结果与历史记录。
+// Toy 构建里备注属于玩家输入文本，写回前必须先过 B站 SDK 的 checkInputSafety；
+// 未通过或检测没跑成（unavailable）都不保存。
+const saveNote = async () => {
   if (!result.value?.testId) return
+  if (toyMode && noteDraft.value.trim()) {
+    const safety = await checkToyInputSafety(noteDraft.value, 'result-note')
+    if (!safety.passed) {
+      $toast.error(
+        safety.status === 'rejected' ? '备注包含不适合展示的内容，请修改后再保存' : '暂时无法验证备注内容，请稍后再试',
+        '无法保存',
+      )
+      return
+    }
+  }
   answerStore.updateResultNote(noteDraft.value)
   $toast.success(noteDraft.value ? '备注已保存' : '备注已清除', '完成')
 }

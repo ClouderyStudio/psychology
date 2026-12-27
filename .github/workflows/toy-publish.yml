@@ -122,6 +122,11 @@ jobs:
             process.exit(1)
           }
           console.log(`API 基址 ${apiBase} 校验通过`)
+          if (!html.includes('toy-sdk.js')) {
+            console.error('::error::index.html 未注入 B站 Toy SDK（玩家输入内容检测依赖它）')
+            process.exit(1)
+          }
+          console.log('Toy SDK 注入校验通过')
           // Toy 审核不允许站外跳转：逐页扫 <a href="http..."> / mailto
           const offenders = []
           const scan = (dir) => {
