@@ -97,6 +97,9 @@ jobs:
           NUXT_PUBLIC_CLOUDERY_API_BASE: ${{ vars.CLOUDERY_API_BASE || 'https://api.cloudery.cn' }}
           # Toy 模式：去掉带站外跳转的页面/入口（关于、资源、隐私、登录、内部测试）与 mailto
           NUXT_PUBLIC_TOY_MODE: '1'
+          # 三联解锁视频与每日 AI 解读次数
+          NUXT_PUBLIC_TOY_UNLOCK_BVID: ${{ vars.TOY_UNLOCK_BVID || 'BV1yuY96rEnz' }}
+          NUXT_PUBLIC_AI_DAILY_LIMIT: ${{ vars.AI_DAILY_LIMIT || '3' }}
         run: |
           pnpm generate
           node scripts/toy-relative-assets.mjs
@@ -136,6 +139,13 @@ jobs:
             process.exit(1)
           }
           console.log('Toy SDK 注入校验通过')
+          const bvid = (/toyUnlockBvid:"([^"]*)"/.exec(html) || [])[1] || ''
+          const dailyLimit = Number((/aiDailyLimit:(\d+)/.exec(html) || [])[1] || 0)
+          if (!/^BV[0-9A-Za-z]+$/.test(bvid) || dailyLimit < 1) {
+            console.error(`::error::三连解锁配置异常（bvid=${JSON.stringify(bvid)}, dailyLimit=${dailyLimit}）`)
+            process.exit(1)
+          }
+          console.log(`三连解锁视频 ${bvid}，每日 ${dailyLimit} 次`)
           // Toy 审核不允许站外跳转：逐页扫 <a href="http..."> / mailto
           const offenders = []
           const scan = (dir) => {

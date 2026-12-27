@@ -80,6 +80,13 @@ curl -si -X OPTIONS https://pt.cldery.com/api/submit \
   走 ClouderyApi（需要其 CORS 放行 Toy 来源）。
 - 每页注入 B站 Toy SDK；结果页保存备注前先调 `toy.checkInputSafety`，
   只有明确 `passed` 才写回本机，`rejected` / `unavailable` 都拒绝保存。
+- AI 解读在 Toy 下加了两道闸门：
+  - **三联解锁**：对 `NUXT_PUBLIC_TOY_UNLOCK_BVID`（默认 `BV1yuY96rEnz`，心灵驿站介绍视频）
+    完成点赞 + 投币（≥1）+ 收藏，才显示生成按钮；未解锁时提供「去视频页一键三连」与
+    「我已完成，刷新状态」。
+  - **每日次数**：默认 `NUXT_PUBLIC_AI_DAILY_LIMIT=3`，按「本机 + 当前 Toy 身份」记在
+    `localStorage`，服务端 `engine=local` 的兜底不计次；服务端仍有 8 次/300 秒/IP 硬限流。
+    普通站点不启用这两道闸门。
 - B站 Toy 托管不会把 `/toy/<slug>/*` 回退到 `index.html`，直接点 `<NuxtLink>` 会整页加载到
   B站 404。Toy 模式用 `app/plugins/toy-router-links.client.ts` 在捕获阶段接管站内链接，
   统一走 Vue Router 的 `push`，保证关于/资源/隐私/历史等页面能正常切换。

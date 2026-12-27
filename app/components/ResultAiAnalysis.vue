@@ -19,6 +19,53 @@
       </button>
     </div>
 
+    <!-- Toy 专属：B站 三联解锁 + 每日次数 -->
+    <div v-if="toyGateMode" class="export-ignore rounded-lg p-4 mb-4"
+      style="background-color: var(--bg); border: 1px solid var(--border);">
+      <div class="flex items-center justify-between gap-2 flex-wrap">
+        <p class="text-sm font-semibold" style="color: var(--text);">B站 三连解锁 AI 解读</p>
+        <span class="text-xs px-2 py-0.5 rounded-full"
+          :style="{ backgroundColor: 'var(--primary-light)', color: 'var(--primary)' }">
+          今日剩余 {{ aiRemaining }} / {{ dailyLimit }} 次
+        </span>
+      </div>
+
+      <p v-if="tripleChecking || !tripleChecked" class="text-xs mt-2" style="color: var(--text-muted);">
+        正在读取三连状态…
+      </p>
+      <template v-else>
+        <div class="flex flex-wrap gap-3 text-xs mt-2">
+          <span :style="{ color: tripleActions?.liked ? 'var(--primary)' : 'var(--text-muted)' }">
+            {{ tripleActions?.liked ? '✓' : '○' }} 点赞
+          </span>
+          <span :style="{ color: tripleActions && tripleActions.coinCount >= 1 ? 'var(--primary)' : 'var(--text-muted)' }">
+            {{ tripleActions && tripleActions.coinCount >= 1 ? '✓' : '○' }} 投币
+          </span>
+          <span :style="{ color: tripleActions?.favorited ? 'var(--primary)' : 'var(--text-muted)' }">
+            {{ tripleActions?.favorited ? '✓' : '○' }} 收藏
+          </span>
+        </div>
+        <p v-if="tripleError" class="text-xs mt-2" style="color: var(--warning-text);">{{ tripleError }}</p>
+        <p v-if="tripleUnlocked" class="text-xs mt-2" style="color: var(--text-secondary);">
+          已解锁{{ unlockBvid ? `（${unlockBvid}）` : '' }}。
+          <span v-if="aiRemaining <= 0" style="color: var(--warning-text);">今日次数已用完，明天再来。</span>
+        </p>
+        <div v-if="!tripleUnlocked" class="flex flex-wrap gap-2 mt-3">
+          <button class="px-4 py-2 rounded-lg text-sm font-medium"
+            :style="{ backgroundColor: 'var(--primary)', color: 'white' }"
+            @click="openUnlockVideo">
+            去视频页一键三连
+          </button>
+          <button class="px-4 py-2 rounded-lg text-sm font-medium"
+            style="color: var(--text-secondary); border: 1px solid var(--border);"
+            :disabled="tripleChecking"
+            @click="checkTriple(true)">
+            我已完成，刷新状态
+          </button>
+        </div>
+      </template>
+    </div>
+
     <!-- 首次使用：先说清楚会把什么发出去，再由用户自己决定是否开始 -->
     <div v-if="showGate" class="export-ignore rounded-lg p-4" style="background-color: var(--primary-light);">
       <p class="text-sm font-semibold mb-2" style="color: var(--text);">
@@ -121,6 +168,22 @@ const emit = defineEmits<{
 
 const config = useRuntimeConfig()
 const apiBase = (config.public.clouderyApiBase as string) || 'https://localhost:7288'
+const {
+  toyMode: toyGateMode,
+  bvid: unlockBvid,
+  dailyLimit,
+  remaining: aiRemaining,
+  unlocked: tripleUnlocked,
+  checking: tripleChecking,
+  checked: tripleChecked,
+  actions: tripleActions,
+  error: tripleError,
+  refreshDaily,
+  recordUsage,
+  checkTriple,
+  openUnlockVideo,
+  ensureAllowed,
+} = useToyAiGate()
 
 const payload = ref<AiAnalysisPayload | null>(null)
 const loading = ref(false)
@@ -164,8 +227,14 @@ watch(resultKey, () => {
 })
 
 // 首次使用必须先看到提示：没同意、没跳过、也没现成解读时，连「生成」按钮都不给
-const showGate = computed(() => !consentGiven.value && !gateDismissed.value && !loaded.value && !loading.value)
-const showButton = computed(() => loaded.value || consentGiven.value || gateDismissed.value)
+// Toy 下：三连未确认或今日次数用完时不展示生成入口；读完状态且已解锁才放行
+const toyReady = computed(
+  () => !toyGateMode || (tripleChecked.value && tripleUnlocked.value && aiRemaining.value > 0),
+)
+const showGate = computed(
+  () => toyReady.value && !consentGiven.value && !gateDismissed.value && !loaded.value && !loading.value,
+)
+const showButton = computed(() => toyReady.value && (loaded.value || consentGiven.value || gateDismissed.value))
 
 // 本机已存的兜底文本过期了：只提示，不自动重试（重试同样要花模型额度）
 const cacheStale = computed(() => {
@@ -182,6 +251,14 @@ const notePreview = computed(() => {
 
 async function generate() {
   if (loading.value) return
+  if (toyGateMode) {
+    const allowed = await ensureAllowed()
+    if (!allowed.ok) {
+      error.value =
+        allowed.reason === 'quota' ? '今日 AI 解读次数已用完，明天再来。' : '请先完成 B站 三连解锁后再生成。'
+      return
+    }
+  }
   // 只有用户主动点按钮才会走到这里：这一步即视为对「这个量表分数上云」的同意
   rememberAiAnalysisConsent(consentKey.value)
   consentGiven.value = true
@@ -202,6 +279,7 @@ async function generate() {
     const res = await $fetch<AiAnalysisPayload>(apiBase + '/exam/result-analysis', { method: 'POST', body })
     if (!res?.analysis) throw new Error('分析结果为空')
     payload.value = res
+    if (toyGateMode) recordUsage(res.engine)
     emit('saved', res)
   } catch (e: any) {
     const status = e?.response?.status ?? e?.statusCode ?? e?.status
@@ -220,6 +298,8 @@ const setButtonBg = (event: Event, color: string) => {
 // 进入结果页只做一件事：把本机存档里已有的解读显示出来。
 // 不再自动请求模型 —— 凡是会离开设备的请求，都由用户点按钮触发。
 onMounted(() => {
+  refreshDaily()
+  if (toyGateMode) void checkTriple()
   // 同意按量表读：没同意过或换了量表，就重新走一次提示
   consentGiven.value = consentKey.value ? hasAiAnalysisConsent(consentKey.value) : false
   const cached = props.result?.aiAnalysis
