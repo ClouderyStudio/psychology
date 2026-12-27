@@ -100,6 +100,7 @@ jobs:
           # 三联解锁视频与每日 AI 解读次数
           NUXT_PUBLIC_TOY_UNLOCK_BVID: ${{ vars.TOY_UNLOCK_BVID || 'BV1yuY96rEnz' }}
           NUXT_PUBLIC_AI_DAILY_LIMIT: ${{ vars.AI_DAILY_LIMIT || '3' }}
+          NUXT_PUBLIC_TOY_AI_HOSTED: '1'
         run: |
           pnpm generate
           node scripts/toy-relative-assets.mjs

@@ -92,6 +92,8 @@ export default defineNuxtConfig({
       // Toy 三联解锁的目标视频（默认用心灵驿站介绍视频），以及每日 AI 解读次数
       toyUnlockBvid: process.env.NUXT_PUBLIC_TOY_UNLOCK_BVID || 'BV1yuY96rEnz',
       aiDailyLimit: Number(process.env.NUXT_PUBLIC_AI_DAILY_LIMIT || '3'),
+      // Toy 内优先用平台托管 AI（toy.llmChat）；设为 0 可退回 ClouderyApi
+      toyAiHosted: process.env.NUXT_PUBLIC_TOY_AI_HOSTED !== '0',
       // 本站 /api/*（题库、评分、内部测试鉴权）的基址。默认空 = 同源；
       // 纯静态 Toy 构建时设为仍在运行的站点，如 https://pt.cldery.com
       internalApiBase: process.env.NUXT_PUBLIC_INTERNAL_API_BASE || '',

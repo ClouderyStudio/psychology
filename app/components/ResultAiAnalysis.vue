@@ -168,6 +168,8 @@ const emit = defineEmits<{
 
 const config = useRuntimeConfig()
 const apiBase = (config.public.clouderyApiBase as string) || 'https://localhost:7288'
+// Toy 内优先使用平台托管 AI，避免前端跨域请求 ClouderyApi
+const toyAiHosted = Boolean(config.public.toyAiHosted)
 const {
   toyMode: toyGateMode,
   bvid: unlockBvid,
@@ -276,14 +278,36 @@ async function generate() {
   loading.value = true
   error.value = ''
   try {
-    const res = await $fetch<AiAnalysisPayload>(apiBase + '/exam/result-analysis', { method: 'POST', body })
+    let res: AiAnalysisPayload
+    if (toyGateMode && toyAiHosted) {
+      const out = await toyLlmChat(buildToyAiMessages(body))
+      res = {
+        analysis: out.content,
+        engine: 'llm',
+        crisis: body.risk === true,
+        generatedAt: new Date().toISOString(),
+      }
+    } else {
+      res = await $fetch<AiAnalysisPayload>(apiBase + '/exam/result-analysis', { method: 'POST', body })
+    }
     if (!res?.analysis) throw new Error('分析结果为空')
     payload.value = res
     if (toyGateMode) recordUsage(res.engine)
     emit('saved', res)
   } catch (e: any) {
     const status = e?.response?.status ?? e?.statusCode ?? e?.status
-    error.value = status === 429 ? '生成得太频繁了，请过几分钟再试。' : '分析生成失败，请检查网络后重试。'
+    const message = String(e?.message || '')
+    if (toyGateMode && toyAiHosted) {
+      if (/no_credential|no_permission|未配置|not allowed/i.test(message)) {
+        error.value = '平台 AI 尚未配置 API Key 或未对本 Toy 开放，请联系作者。'
+      } else if (/quota|limit|exceed|次数|频率/i.test(message)) {
+        error.value = '平台 AI 调用次数已达上限，请稍后再试。'
+      } else {
+        error.value = '平台 AI 生成失败，请稍后再试。'
+      }
+    } else {
+      error.value = status === 429 ? '生成得太频繁了，请过几分钟再试。' : '分析生成失败，请检查网络后重试。'
+    }
     console.error('AI 结果分析失败', e)
   } finally {
     loading.value = false

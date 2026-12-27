@@ -87,6 +87,10 @@ curl -si -X OPTIONS https://pt.cldery.com/api/submit \
   - **每日次数**：默认 `NUXT_PUBLIC_AI_DAILY_LIMIT=3`，按「本机 + 当前 Toy 身份」记在
     `localStorage`，服务端 `engine=local` 的兜底不计次；服务端仍有 8 次/300 秒/IP 硬限流。
     普通站点不启用这两道闸门。
+- Toy 内的模型调用走 **B站托管 AI**（`toy.llmChat`），不再请求 ClouderyApi：
+  需要在发布平台「AI 接口」里添加 API Key 并把本 Toy 加入开放名单，
+  平台侧还能设「每位玩家每分钟次数 / 每天总次数」。没配 Key 时界面会提示
+  「平台 AI 尚未配置 API Key」，不会静默退回 ClouderyApi。普通站点仍走 ClouderyApi。
 - B站 Toy 托管不会把 `/toy/<slug>/*` 回退到 `index.html`，直接点 `<NuxtLink>` 会整页加载到
   B站 404。Toy 模式用 `app/plugins/toy-router-links.client.ts` 在捕获阶段接管站内链接，
   统一走 Vue Router 的 `push`，保证关于/资源/隐私/历史等页面能正常切换。
