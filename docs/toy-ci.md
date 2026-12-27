@@ -137,16 +137,17 @@ token 只在创建时完整显示一次，立刻存进仓库 Secret。有效期�
 4. `toy update "$TOY_ID" .output/public --json --yes` 提交审核；`--yes` 表示跳过交互确认。
 5. 把 CLI 输出、预览链接写进运行摘要并留 artifact。
 
-Toy 模式包体实测：**326 个文件 / 17.50 MiB**，入口 `index.html` 约 **124 KB**，均在限制内。
+Toy 模式包体实测：**338 个文件 / 17.66 MiB**，入口 `index.html` 约 **125 KB**，均在限制内。
 
 ## 已知限制（重要）
 
 1. **回源站必须部署带 CORS 的版本。** Toy 的评分请求是跨域到 `pt.cldery.com`；
    没部署时 `OPTIONS /api/submit` 返回 404、实际响应也没有 `Access-Control-Allow-Origin`，
    浏览器会拦下，表现为「提交失败」。用上面的 curl 验过再提审。
-2. Toy 模式下登录、云同步、AI 解读入口已隐藏：它们走 ClouderyApi（`api.cloudery.cn`），
-   线上实测其对 `https://www.bilibili.com` 未返回 `Access-Control-Allow-Origin`。
-   若以后要在 Toy 内开放，需要 ClouderyApi 侧放行该来源；与本仓库的 CORS 中间件无关。
+2. Toy 登录用 `toy.getUserProfile()`（B站昵称/头像/Toy 内假名），不建立云术身份中心会话，
+   所以云同步仍关闭；AI 解读走 ClouderyApi（`api.cloudery.cn`），ClouderyApi 侧已把
+   `https://www.bilibili.com`、`https://www.bilibilitoy.com` 并入 CORS/CSRF 白名单
+   （代码与线上 `appsettings.json` 都已补）。
 3. 首页与各量表页的题库在预渲染时已写进 `_payload.json`，Toy 上首屏不依赖回源；
    只有提交、结果页补量表信息时才打 API。
 4. 预览链接在 `/toy/preview/<author>/` 下，而构建产物资源前缀是 `/toy/<slug>/`；
