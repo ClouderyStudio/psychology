@@ -96,7 +96,6 @@
 
             <!-- AI 结果分析：需用户点击并阅读提示后才请求；历史记录里缓存过就直接展示 -->
             <ResultAiAnalysis
-              v-if="!toyMode"
               :result="result"
               :risk="siossRisk?.kind === 'danger'"
               :category="resultCategory"

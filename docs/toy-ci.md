@@ -71,10 +71,13 @@ curl -si -X OPTIONS https://pt.cldery.com/api/submit \
 
 `NUXT_PUBLIC_TOY_MODE=1` 是 Toy 包专用的裁剪开关，普通线上构建不设、行为不变：
 
-- 不生成带站外链接的页面：`/about`、`/resources`、`/privacy`，以及依赖外部身份服务的
-  `/login`、`/account`、`/admin`、`/exam`；
-- 导航/页脚隐藏对应入口，页脚的 `mailto:` 改为纯文本；
-- 关闭云同步插件对 ClouderyApi 的登录态询问，结果页不展示 AI 解读入口（Toy 内不可用）。
+- `/about`、`/resources`、`/privacy` 保留：站外 `<a>` 换成纯文本（`AppLink` 组件），
+  资源页的 `window.open` 卡片不再可点，页脚 `mailto:` 改纯文本，头像改用占位符；
+- 不生成依赖外部身份中心跳转的 `/login`、`/account`、`/admin`、`/exam`；
+- 导航栏「登录」在 Toy 模式下改走 `toy.getUserProfile()`：显示 B站昵称/头像，
+  只把昵称、头像和 Toy 内假名（`toyOpenId`）存本机，不获取 UID/令牌；
+- 云同步仍关闭（B站身份不能用于云术身份中心的会话）；结果页 AI 解读保留，
+  走 ClouderyApi（需要其 CORS 放行 Toy 来源）。
 - 每页注入 B站 Toy SDK；结果页保存备注前先调 `toy.checkInputSafety`，
   只有明确 `passed` 才写回本机，`rejected` / `unavailable` 都拒绝保存。
 

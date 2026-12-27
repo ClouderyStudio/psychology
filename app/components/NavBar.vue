@@ -22,10 +22,10 @@
           <NuxtLink to="/" class="nav-link" :class="{ active: isActive('/') }">
             首页
           </NuxtLink>
-          <NuxtLink v-if="!toyMode" to="/about" class="nav-link" :class="{ active: isActive('/about') }">
+          <NuxtLink to="/about" class="nav-link" :class="{ active: isActive('/about') }">
             关于我们
           </NuxtLink>
-          <NuxtLink v-if="!toyMode" to="/resources" class="nav-link" :class="{ active: isActive('/resources') }">
+          <NuxtLink to="/resources" class="nav-link" :class="{ active: isActive('/resources') }">
             心理资源
           </NuxtLink>
 
@@ -189,8 +189,13 @@
             🕘 测试历史
           </NuxtLink>
 
-          <!-- 账号入口：登录后展示用户名，未登录是登录入口 -->
-          <NuxtLink v-if="!toyMode" to="/account" class="nav-link account-entry" :class="{ active: isActive('/account') }"
+          <!-- 账号入口：Toy 环境走 B站 Toy SDK 身份；普通站点走云术身份中心 -->
+          <button v-if="toyMode" @click="onToyAccountClick" class="nav-link account-entry" :title="toyAccountTitle">
+            <img v-if="toyProfile?.avatar" :src="toyProfile.avatar" alt="" class="w-5 h-5 rounded-full inline-block object-cover align-[-2px]" />
+            <span v-else>👤</span>
+            {{ toyAccountLabel }}
+          </button>
+          <NuxtLink v-else to="/account" class="nav-link account-entry" :class="{ active: isActive('/account') }"
             :title="accountTitle">
             👤 {{ accountLabel }}
           </NuxtLink>
@@ -261,11 +266,11 @@
           @click="mobileMenuOpen = false">
           首页
         </NuxtLink>
-        <NuxtLink v-if="!toyMode" to="/about" class="mobile-nav-link" :class="{ 'mobile-active': isActive('/about') }"
+        <NuxtLink to="/about" class="mobile-nav-link" :class="{ 'mobile-active': isActive('/about') }"
           @click="mobileMenuOpen = false">
           关于我们
         </NuxtLink>
-        <NuxtLink v-if="!toyMode" to="/resources" class="mobile-nav-link" :class="{ 'mobile-active': isActive('/resources') }"
+        <NuxtLink to="/resources" class="mobile-nav-link" :class="{ 'mobile-active': isActive('/resources') }"
           @click="mobileMenuOpen = false">
           心理资源
         </NuxtLink>
@@ -273,7 +278,12 @@
           @click="mobileMenuOpen = false">
           🕘 测试历史
         </NuxtLink>
-        <NuxtLink v-if="!toyMode" to="/account" class="mobile-nav-link" :class="{ 'mobile-active': isActive('/account') }"
+        <button v-if="toyMode" @click="onToyAccountClick" class="mobile-nav-link text-left" :title="toyAccountTitle">
+          <img v-if="toyProfile?.avatar" :src="toyProfile.avatar" alt="" class="w-5 h-5 rounded-full inline-block object-cover align-[-2px]" />
+          <span v-else>👤</span>
+          {{ toyAccountLabel }}
+        </button>
+        <NuxtLink v-else to="/account" class="mobile-nav-link" :class="{ 'mobile-active': isActive('/account') }"
           @click="mobileMenuOpen = false">
           👤 {{ accountLabel }}
         </NuxtLink>
@@ -457,6 +467,41 @@ const { $toast, $confirm } = useNuxtApp()
 const apiUrl = useInternalApi()
 // Toy 构建：隐藏依赖站外跳转 / 外部身份服务的入口
 const toyMode = Boolean(useRuntimeConfig().public.toyMode)
+// Toy 环境登录：走 B站 Toy SDK 的身份（仅昵称/头像/Toy 内标识，无 UID/令牌）
+const { profile: toyProfile, isToyAuthed, login: toyLogin, logout: toyLogout } = useToyAuth()
+const toyAccountLabel = computed(() => {
+  const name = toyProfile.value?.nickname
+  return name ? (name.length > 8 ? name.slice(0, 8) + '…' : name) : '登录'
+})
+const toyAccountTitle = computed(() =>
+  isToyAuthed.value ? `B站账号：${toyProfile.value?.nickname || ''}` : '使用 B站账号登录（B站 App / 网页内）',
+)
+
+async function onToyAccountClick() {
+  if (isToyAuthed.value) {
+    $confirm({
+      title: 'B站账号',
+      message: `当前已用 B站账号「${toyProfile.value?.nickname || ''}」登录。退出后本机测评记录仍保留。`,
+      confirmText: '退出登录',
+      onConfirm: () => {
+        toyLogout()
+        $toast.success('已退出 B站账号', '完成')
+      },
+    })
+    return
+  }
+
+  try {
+    const profile = await toyLogin()
+    mobileMenuOpen.value = false
+    $toast.success(`已使用 B站账号「${profile.nickname}」登录`, '登录成功')
+  } catch (error: any) {
+    $toast.error(
+      error?.message?.includes('SDK') ? '当前不在 B站 Toy 环境内，无法使用 B站账号登录' : '未能获取 B站账号信息，请稍后重试',
+      '登录失败',
+    )
+  }
+}
 const { themeMode, setThemeMode, themeModeOptions, accent, setAccent, accentOptions } = useTheme()
 const { fontScale, setFontScale, fontScaleOptions } = useFontScale()
 const { fontFamily, setFontFamily, fontFamilyOptions } = useFontFamily()

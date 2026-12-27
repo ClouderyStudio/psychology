@@ -61,13 +61,9 @@ export default defineNuxtConfig({
   routeRules: {
     '/': { prerender: true },
     '/scales': { prerender: true },
-    ...(toyMode
-      ? {}
-      : {
-          '/about': { prerender: true },
-          '/resources': { prerender: true },
-          '/privacy': { prerender: true },
-        }),
+    '/about': { prerender: true },
+    '/resources': { prerender: true },
+    '/privacy': { prerender: true },
   },
 
   hooks: {
@@ -75,7 +71,9 @@ export default defineNuxtConfig({
     // 这些页面在 Toy 包里直接不生成，导航入口由 NavBar / Footer 的 toyMode 一并隐藏。
     'pages:extend'(pages) {
       if (!toyMode) return
-      const removed = ['/about', '/resources', '/privacy', '/login', '/account', '/admin', '/exam']
+      // 关于/资源/隐私页保留，但页面内的站外链接在 Toy 模式下改为纯文本；
+      // 登录/账号/后台/内部测试依赖外部身份服务与站外跳转，Toy 包不生成。
+      const removed = ['/login', '/account', '/admin', '/exam']
       for (let i = pages.length - 1; i >= 0; i--) {
         const path = pages[i]?.path || ''
         if (removed.some((prefix) => path === prefix || path.startsWith(`${prefix}/`))) {

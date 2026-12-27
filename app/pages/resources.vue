@@ -43,14 +43,14 @@
           <div>
             <h2 class="text-2xl font-bold mb-4" style="color: var(--text);">💻 专业心理咨询平台</h2>
             <div class="grid md:grid-cols-2 gap-4">
-              <div class="p-4 rounded-lg cursor-pointer transition-all hover:transform hover:-translate-y-1"
+              <div class="p-4 rounded-lg transition-all" :class="{ 'cursor-pointer hover:transform hover:-translate-y-1': !toyMode }"
                 style="background-color: var(--primary-light); box-shadow: var(--shadow-sm);"
                 @click="openLink('https://www.jiandanxinli.com')">
                 <h3 class="font-semibold mb-1" style="color: var(--text);">简单心理</h3>
                 <p class="text-sm" style="color: var(--text-secondary);">专业的心理咨询平台，提供在线咨询服务</p>
               </div>
 
-              <div class="p-4 rounded-lg cursor-pointer transition-all hover:transform hover:-translate-y-1"
+              <div class="p-4 rounded-lg transition-all" :class="{ 'cursor-pointer hover:transform hover:-translate-y-1': !toyMode }"
                 style="background-color: var(--personality-light); box-shadow: var(--shadow-sm);"
                 @click="openLink('https://www.xinli001.com/')">
                 <h3 class="font-semibold mb-1" style="color: var(--text);">壹心理</h3>
@@ -107,8 +107,11 @@
 
 <script setup lang="ts">
 const { $confirm } = useNuxtApp()
+// Toy 构建：不允许站外跳转，专业平台卡片只展示名称与说明
+const toyMode = Boolean(useRuntimeConfig().public.toyMode)
 
 const openLink = (url: string) => {
+  if (toyMode) return
   $confirm({
     title: '确认',
     message: `您即将打开以下不属于我们的链接：\n${url}\n是否继续？`,

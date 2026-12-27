@@ -111,10 +111,11 @@
                   class="w-16 h-16 shrink-0 rounded-full flex items-center justify-center text-3xl"
                   style="background-color: var(--primary); color: white"
                 >
-                  <img
+                  <img v-if="!toyMode"
                     src="https://q1.qlogo.cn/g?b=qq&nk=2675256772&s=100"
                     class="w-full h-full rounded-full object-cover"
                   />
+<span v-else class="text-2xl font-bold">🧑‍💻</span>
                 </div>
                 <div>
                   <div class="flex items-center gap-2 flex-wrap">
@@ -131,10 +132,10 @@
                     全栈开发 · UI设计 · 量表整合 · 技术架构
                   </p>
                   <div class="flex flex-wrap gap-3 mt-2">
-                    <a href="https://github.com/TulipQiyi" class="text-xs" style="color: var(--special)">GitHub</a>
-                    <a href="https://user.qzone.qq.com/2675256772" class="text-xs" style="color: var(--personality)">QQ空间</a>
-                    <a href="https://space.bilibili.com/1762277941" class="text-xs" style="color: var(--special)">哔哩哔哩</a>
-                    <a href="https://afdian.com/a/justqiyi" class="text-xs" style="color: var(--personality)">爱发电</a>
+                    <AppLink :plain="toyMode" href="https://github.com/TulipQiyi" class="text-xs" style="color: var(--special)">GitHub</AppLink>
+                    <AppLink :plain="toyMode" href="https://user.qzone.qq.com/2675256772" class="text-xs" style="color: var(--personality)">QQ空间</AppLink>
+                    <AppLink :plain="toyMode" href="https://space.bilibili.com/1762277941" class="text-xs" style="color: var(--special)">哔哩哔哩</AppLink>
+                    <AppLink :plain="toyMode" href="https://afdian.com/a/justqiyi" class="text-xs" style="color: var(--personality)">爱发电</AppLink>
                   </div>
                 </div>
               </div>
@@ -149,10 +150,11 @@
                   class="w-16 h-16 shrink-0 rounded-full flex items-center justify-center text-3xl"
                   style="background-color: var(--special); color: white"
                 >
-                  <img
+                  <img v-if="!toyMode"
                     src="https://q1.qlogo.cn/g?b=qq&nk=2457483710&s=100"
                     class="w-full h-full rounded-full object-cover"
                   />
+<span v-else class="text-2xl font-bold">🧑‍💻</span>
                 </div>
                 <div>
                   <div class="flex items-center gap-2 flex-wrap">
@@ -169,9 +171,9 @@
                     前端开发 · 量表内容 · 补充量表
                   </p>
                   <div class="flex flex-wrap gap-3 mt-2">
-                    <a href="https://github.com/yunzhu666" class="text-xs" style="color: var(--special)">GitHub</a>
-                    <a href="https://user.qzone.qq.com/2457483710" class="text-xs" style="color: var(--personality)">QQ空间</a>
-                    <a href="https://space.bilibili.com/526436598" class="text-xs" style="color: var(--special)">哔哩哔哩</a>
+                    <AppLink :plain="toyMode" href="https://github.com/yunzhu666" class="text-xs" style="color: var(--special)">GitHub</AppLink>
+                    <AppLink :plain="toyMode" href="https://user.qzone.qq.com/2457483710" class="text-xs" style="color: var(--personality)">QQ空间</AppLink>
+                    <AppLink :plain="toyMode" href="https://space.bilibili.com/526436598" class="text-xs" style="color: var(--special)">哔哩哔哩</AppLink>
                   </div>
                 </div>
               </div>
@@ -186,10 +188,11 @@
                   class="w-16 h-16 shrink-0 rounded-full flex items-center justify-center text-3xl"
                   style="background-color: var(--disharmony); color: white"
                 >
-                  <img
+                  <img v-if="!toyMode"
                     src="https://q1.qlogo.cn/g?b=qq&nk=3353739856&s=100"
                     class="w-full h-full rounded-full object-cover"
                   />
+<span v-else class="text-2xl font-bold">🧑‍💻</span>
                 </div>
                 <div>
                   <div class="flex items-center gap-2 flex-wrap">
@@ -206,17 +209,17 @@
                     全栈开发 · 技术贡献
                   </p>
                   <div class="flex gap-3 mt-2">
-                    <a
+                    <AppLink :plain="toyMode"
                       href="https://github.com/AnonUsAl/"
                       class="text-xs"
                       style="color: var(--special)"
-                      >GitHub</a
+                      >GitHub</AppLink>
                     >
-                    <a
+                    <AppLink :plain="toyMode"
                       href="https://user.qzone.qq.com/3353739856"
                       class="text-xs"
                       style="color: var(--personality)"
-                      >QQ空间</a
+                      >QQ空间</AppLink>
                     >
                   </div>
                 </div>
@@ -527,6 +530,10 @@
   </div>
 </template>
 
+<script setup lang="ts">
+// Toy 构建：站外链接改为纯文本、头像改用占位符，避免审核判为站外跳转 / 外部资源
+const toyMode = Boolean(useRuntimeConfig().public.toyMode)
+</script>
 <style scoped>
 .tech-card,
 .feature-item {

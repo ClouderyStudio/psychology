@@ -44,7 +44,7 @@
                 >首页</NuxtLink
               >
             </li>
-            <li v-if="!toyMode">
+            <li>
               <NuxtLink
                 to="/about"
                 class="footer-link"
@@ -60,7 +60,7 @@
                 >量表目录</NuxtLink
               >
             </li>
-            <li v-if="!toyMode">
+            <li>
               <NuxtLink
                 to="/resources"
                 class="footer-link"
@@ -68,7 +68,7 @@
                 >心理资源</NuxtLink
               >
             </li>
-            <li v-if="!toyMode">
+            <li>
               <NuxtLink
                 to="/privacy"
                 class="footer-link"

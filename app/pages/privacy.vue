@@ -288,11 +288,11 @@
             </h2>
             <p class="leading-relaxed" style="color: var(--text-secondary)">
               对本政策或你的数据有任何疑问，欢迎通过
-              <a
+              <AppLink :plain="toyMode"
                 href="mailto:admin@cldery.com"
                 class="privacy-mail"
                 style="color: var(--primary)"
-                >admin@cldery.com</a
+                >admin@cldery.com</AppLink>
               >
               与我们联系。
             </p>
@@ -339,6 +339,8 @@
 </template>
 
 <script setup lang="ts">
+// Toy 构建：mailto 链接改为纯文本，避免审核判为站外跳转
+const toyMode = Boolean(useRuntimeConfig().public.toyMode)
 useHead({
   title: "隐私政策 - 心灵驿站",
   meta: [
