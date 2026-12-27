@@ -97,7 +97,9 @@ jobs:
           NUXT_PUBLIC_CLOUDERY_API_BASE: ${{ vars.CLOUDERY_API_BASE || 'https://api.cloudery.cn' }}
           # Toy 模式：去掉带站外跳转的页面/入口（关于、资源、隐私、登录、内部测试）与 mailto
           NUXT_PUBLIC_TOY_MODE: '1'
-        run: pnpm generate
+        run: |
+          pnpm generate
+          node scripts/toy-relative-assets.mjs
 
       - name: 包体预检（与 toy 本地预检同口径）
         run: |
@@ -114,8 +116,15 @@ jobs:
           if (indexSize > 1048576) { console.error('::error::index.html 超过 1MB，请把内联脚本/样式/图片拆成独立文件'); process.exit(1) }
           const html = fs.readFileSync(index, 'utf8')
           const base = '/toy/${{ vars.TOY_SLUG }}/'
-          if (!html.includes(base + '_nuxt/')) { console.error(`::error::资源前缀不是 ${base}，NUXT_APP_BASE_URL 没生效？`); process.exit(1) }
-          console.log(`资源前缀 ${base} 校验通过`)
+          if (!html.includes('./_nuxt/') && !html.includes(base + '_nuxt/')) {
+            console.error('::error::HTML 里没有相对资源前缀 ./_nuxt/，toy-relative-assets 没执行？')
+            process.exit(1)
+          }
+          if (!html.includes('config.app.baseURL=(function()')) {
+            console.error('::error::缺少 Toy 版本目录 baseURL 修正脚本')
+            process.exit(1)
+          }
+          console.log('相对资源路径 / 版本目录 baseURL 校验通过')
           const apiBase = (/internalApiBase:"([^"]*)"/.exec(html) || [])[1] || ''
           if (!/^https:\/\//.test(apiBase) || /localhost|127\.0\.0\.1/.test(apiBase)) {
             console.error(`::error::internalApiBase 不是可用的线上地址（当前 ${JSON.stringify(apiBase)}），检查 NUXT_PUBLIC_INTERNAL_API_BASE / 仓库变量 TOY_API_BASE`)

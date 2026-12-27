@@ -83,6 +83,10 @@ curl -si -X OPTIONS https://pt.cldery.com/api/submit \
 - B站 Toy 托管不会把 `/toy/<slug>/*` 回退到 `index.html`，直接点 `<NuxtLink>` 会整页加载到
   B站 404。Toy 模式用 `app/plugins/toy-router-links.client.ts` 在捕获阶段接管站内链接，
   统一走 Vue Router 的 `push`，保证关于/资源/隐私/历史等页面能正常切换。
+- B站 Toy 的实际版本目录是 `/toy/<slug>/<toy-id>-v<version>/`，而 Nuxt 默认把
+  `_nuxt/*`、`_payload.json` 写成绝对前缀 `/toy/<slug>/...`，会 404 到版本目录外。
+  `scripts/toy-relative-assets.mjs` 在构建后把资源/载荷改成相对路径，并在 Nuxt 配置脚本后
+  把 `app.baseURL` 改成当前版本目录；工作流预检会确认这两处都生效。
 
 首版提审被驳回的回执是「包含站外跳转链接」，原因就是关于页的 GitHub/QQ空间/B站/爱发电外链、
 资源页的 `window.open` 外链和页脚 `mailto:`。工作流的包体预检会扫描所有生成的 HTML，

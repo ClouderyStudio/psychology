@@ -10,6 +10,31 @@ export default defineNuxtPlugin((nuxtApp) => {
   const base = String(config.app.baseURL || '/')
   const router = nuxtApp.$router
 
+  /** 把任意站内链接换算成路由路径：兼容带版本目录 / 带 /toy/<slug>/ / 相对写法 */
+  const toRoute = (href: string): string | null => {
+    let path: string
+    try {
+      const url = new URL(href, window.location.href)
+      if (url.origin !== window.location.origin) return null
+      path = url.pathname
+    } catch {
+      return null
+    }
+
+    const siteBase = window.location.pathname.match(/^\/toy\/[^/]+\//)?.[0] || ''
+    const bases = [base, siteBase].filter(Boolean).sort((a, b) => b.length - a.length)
+    for (const prefix of bases) {
+      if (path.startsWith(prefix)) {
+        path = `/${path.slice(prefix.length)}`
+        break
+      }
+    }
+    // href 可能已经是相对站内路径（如 toy/psychology/about），解析后需再剥一次站前缀
+    const site = path.match(/^\/toy\/[^/]+\/(.*)$/)
+    if (site) path = `/${site[1]}`
+    return path === '/' ? '/' : path.replace(/\/+$/, '') || '/'
+  }
+
   document.addEventListener(
     'click',
     (event: MouseEvent) => {
@@ -21,10 +46,8 @@ export default defineNuxtPlugin((nuxtApp) => {
       if (!anchor || anchor.target === '_blank' || anchor.hasAttribute('download')) return
 
       const href = anchor.getAttribute('href') || ''
-      if (!href.startsWith(base)) return
-
-      let route = href === base ? '/' : `/${href.slice(base.length).replace(/\/+$/, '')}`
-      if (!route.startsWith('/')) route = `/${route}`
+      const route = toRoute(href)
+      if (!route) return
       event.preventDefault()
       event.stopPropagation()
       void router.push(route).catch(() => {
