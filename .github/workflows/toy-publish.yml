@@ -131,19 +131,16 @@ jobs:
           }
           NODE
 
-      - name: 检查静态评分依赖
+      - name: 校验回源 API 配置
+        env:
+          TOY_API_BASE: ${{ vars.TOY_API_BASE || 'https://pt.cldery.com' }}
         run: |
-          if grep -rlq 'api/submit' .output/public/_nuxt --include='*.js'; then
-            echo "::warning::构建产物仍通过服务端 /api/submit 结算；静态 Toy 没有 Nitro 后端，作答提交会 404。详见 docs/toy-ci.md「已知限制」。"
-            {
-              echo "### ⚠️ 静态评分依赖服务端"
-              echo ""
-              echo "产物里仍存在对 \`/api/submit\` 的调用；Toy 是纯静态托管，提交测评这一步会 404。页面浏览、题库展示不受影响。"
-              echo "处理方案见 \`docs/toy-ci.md\`。"
-            } >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "产物中未发现 /api/submit 引用，按客户端可离线结算处理。"
+          set -euo pipefail
+          if ! grep -q "internalApiBase:\"$TOY_API_BASE\"" .output/public/index.html; then
+            echo "::error::index.html 未注入 internalApiBase=$TOY_API_BASE，检查 NUXT_PUBLIC_INTERNAL_API_BASE"
+            exit 1
           fi
+          echo "回源 API：$TOY_API_BASE"
 
       - name: 上传到 B站 Toy
         id: upload
