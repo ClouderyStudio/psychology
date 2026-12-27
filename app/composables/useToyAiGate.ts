@@ -33,7 +33,8 @@ export function useToyAiGate() {
   const config = useRuntimeConfig()
   const toyMode = Boolean(config.public.toyMode)
   const bvid = String(config.public.toyUnlockBvid || '')
-  const dailyLimit = Math.max(1, Number(config.public.aiDailyLimit || 3))
+  const configuredLimit = Number(config.public.aiDailyLimit)
+  const dailyLimit = Number.isFinite(configuredLimit) && configuredLimit >= 1 ? Math.floor(configuredLimit) : 3
   const toyAuth = useToyAuth()
 
   const unlocked = ref(!toyMode)
