@@ -9,8 +9,9 @@
 const ALLOWED_METHODS = 'GET,POST,OPTIONS'
 const ALLOWED_HEADERS = 'Content-Type'
 // 页面本身在 www.bilibili.com，但 Toy 内容跑在 www.bilibilitoy.com 的 iframe 里，
-// 请求的 Origin 是后者；两个都放行。
-const DEFAULT_ALLOWED_ORIGINS = 'https://www.bilibili.com,https://www.bilibilitoy.com'
+// 请求的 Origin 是后者。这两个来源是 Toy 运行所必需的，始终放行；
+// NUXT_CORS_ALLOWED_ORIGINS 只用于追加其它来源。
+const REQUIRED_ALLOWED_ORIGINS = ['https://www.bilibili.com', 'https://www.bilibilitoy.com']
 
 /** 把 `https://*.cloudery.cn` 这类模式转成匹配 Origin 的正则。 */
 function originMatches(origin: string, pattern: string): boolean {
@@ -31,8 +32,7 @@ export default defineEventHandler((event) => {
   if (!origin) return
 
   const configured = String(useRuntimeConfig(event).corsAllowedOrigins || '')
-  const patterns = (configured || DEFAULT_ALLOWED_ORIGINS)
-    .split(',')
+  const patterns = [...REQUIRED_ALLOWED_ORIGINS, ...configured.split(',')]
     .map((item) => item.trim().replace(/\/+$/, ''))
     .filter(Boolean)
   if (!patterns.some((pattern) => originMatches(origin, pattern))) return

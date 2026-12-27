@@ -52,9 +52,10 @@ toy create .output/public \
 内部测试鉴权）改写成绝对地址，指向仍在运行 Nitro 的站点。默认留空 = 同源，`pt.cldery.com`
 线上行为不变；只有 Toy 构建时才设。
 
-服务端 `server/middleware/cors.ts` 负责放行：默认允许 `https://www.bilibili.com` 与
-`https://www.bilibilitoy.com`（Toy 内容实际跑在后者 iframe 里，请求 Origin 是后者），
-可用 `NUXT_CORS_ALLOWED_ORIGINS` 覆盖（逗号分隔，支持 `*` 通配，如 `https://*.cloudery.cn`）。
+服务端 `server/middleware/cors.ts` 负责放行：`https://www.bilibili.com` 与
+`https://www.bilibilitoy.com` 始终放行（Toy 内容实际跑在后者 iframe 里，请求 Origin 是后者；
+部署环境即使只配了前者的 `NUXT_CORS_ALLOWED_ORIGINS` 也不会把后者挤掉）；
+`NUXT_CORS_ALLOWED_ORIGINS` 只用于追加其它来源（逗号分隔，支持 `*` 通配，如 `https://*.cloudery.cn`）。
 它不发 `Access-Control-Allow-Credentials`，跨站请求不带本站登录态。
 
 上线前后都建议直接验一次真实响应头：
