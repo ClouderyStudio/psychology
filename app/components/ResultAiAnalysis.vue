@@ -298,7 +298,9 @@ async function generate() {
     const status = e?.response?.status ?? e?.statusCode ?? e?.status
     const message = String(e?.message || '')
     if (toyGateMode && toyAiHosted) {
-      if (/no_credential|no_permission|未配置|not allowed/i.test(message)) {
+      if (/未登录|not\s*login|login\s*required/i.test(message)) {
+        error.value = '请先登录 B站 后再生成分析。'
+      } else if (/no_credential|no_permission|未配置|not allowed/i.test(message)) {
         error.value = '平台 AI 尚未配置 API Key 或未对本 Toy 开放，请联系作者。'
       } else if (/quota|limit|exceed|次数|频率/i.test(message)) {
         error.value = '平台 AI 调用次数已达上限，请稍后再试。'
