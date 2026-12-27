@@ -80,6 +80,9 @@ curl -si -X OPTIONS https://pt.cldery.com/api/submit \
   走 ClouderyApi（需要其 CORS 放行 Toy 来源）。
 - 每页注入 B站 Toy SDK；结果页保存备注前先调 `toy.checkInputSafety`，
   只有明确 `passed` 才写回本机，`rejected` / `unavailable` 都拒绝保存。
+- B站 Toy 托管不会把 `/toy/<slug>/*` 回退到 `index.html`，直接点 `<NuxtLink>` 会整页加载到
+  B站 404。Toy 模式用 `app/plugins/toy-router-links.client.ts` 在捕获阶段接管站内链接，
+  统一走 Vue Router 的 `push`，保证关于/资源/隐私/历史等页面能正常切换。
 
 首版提审被驳回的回执是「包含站外跳转链接」，原因就是关于页的 GitHub/QQ空间/B站/爱发电外链、
 资源页的 `window.open` 外链和页脚 `mailto:`。工作流的包体预检会扫描所有生成的 HTML，
