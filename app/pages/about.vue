@@ -111,11 +111,11 @@
                   class="w-16 h-16 shrink-0 rounded-full flex items-center justify-center text-3xl"
                   style="background-color: var(--primary); color: white"
                 >
-                  <img v-if="!toyMode"
-                    src="https://q1.qlogo.cn/g?b=qq&nk=2675256772&s=100"
+                  <img
+                    :src="'avatars/qiyi.jpg'"
+                    alt="柒屹"
                     class="w-full h-full rounded-full object-cover"
                   />
-<span v-else class="text-2xl font-bold">🧑‍💻</span>
                 </div>
                 <div>
                   <div class="flex items-center gap-2 flex-wrap">
@@ -150,11 +150,11 @@
                   class="w-16 h-16 shrink-0 rounded-full flex items-center justify-center text-3xl"
                   style="background-color: var(--special); color: white"
                 >
-                  <img v-if="!toyMode"
-                    src="https://q1.qlogo.cn/g?b=qq&nk=2457483710&s=100"
+                  <img
+                    :src="'avatars/yunzhu.jpg'"
+                    alt="云竹"
                     class="w-full h-full rounded-full object-cover"
                   />
-<span v-else class="text-2xl font-bold">🧑‍💻</span>
                 </div>
                 <div>
                   <div class="flex items-center gap-2 flex-wrap">
@@ -188,11 +188,11 @@
                   class="w-16 h-16 shrink-0 rounded-full flex items-center justify-center text-3xl"
                   style="background-color: var(--disharmony); color: white"
                 >
-                  <img v-if="!toyMode"
-                    src="https://q1.qlogo.cn/g?b=qq&nk=3353739856&s=100"
+                  <img
+                    :src="'avatars/anonusal.jpg'"
+                    alt="AnonUsAl"
                     class="w-full h-full rounded-full object-cover"
                   />
-<span v-else class="text-2xl font-bold">🧑‍💻</span>
                 </div>
                 <div>
                   <div class="flex items-center gap-2 flex-wrap">
@@ -531,7 +531,7 @@
 </template>
 
 <script setup lang="ts">
-// Toy 构建：站外链接改为纯文本、头像改用占位符，避免审核判为站外跳转 / 外部资源
+// Toy 构建：站外链接改为纯文本；头像使用 public/avatars 本地文件，不再请求外部图床
 const toyMode = Boolean(useRuntimeConfig().public.toyMode)
 </script>
 <style scoped>

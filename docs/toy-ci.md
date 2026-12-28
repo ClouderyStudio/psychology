@@ -72,7 +72,8 @@ curl -si -X OPTIONS https://pt.cldery.com/api/submit \
 `NUXT_PUBLIC_TOY_MODE=1` 是 Toy 包专用的裁剪开关，普通线上构建不设、行为不变：
 
 - `/about`、`/resources`、`/privacy` 保留：站外 `<a>` 换成纯文本（`AppLink` 组件），
-  资源页的 `window.open` 卡片不再可点，页脚 `mailto:` 改纯文本，头像改用占位符；
+  资源页的 `window.open` 卡片不再可点，页脚 `mailto:` 改纯文本，致谢头像改用
+  `public/avatars/` 本地文件（qiyi / yunzhu / anonusal，不再请求 qlogo 外链）；
 - 不生成依赖外部身份中心跳转的 `/login`、`/account`、`/admin`、`/exam`；
 - 导航栏「登录」在 Toy 模式下改走 `toy.getUserProfile()`：显示 B站昵称/头像，
   只把昵称、头像和 Toy 内假名（`toyOpenId`）存本机，不获取 UID/令牌；
